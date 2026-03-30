@@ -328,6 +328,62 @@
       display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-3);
     }
 
+    .landing-divider {
+      display: flex; align-items: center; gap: 14px;
+      margin: 22px 0 18px;
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 1.2px; color: var(--text-3);
+    }
+    .landing-divider::before,
+    .landing-divider::after { content: ''; flex: 1; height: 1.5px; background: var(--purple-l); }
+    .landing-divider span { flex-shrink: 0; }
+
+    .landing-search-row {
+      display: flex; align-items: stretch; gap: 10px; margin-bottom: 8px;
+    }
+    .landing-search-wrap {
+      flex: 1; min-width: 0; display: flex; align-items: center;
+      background: linear-gradient(180deg, #fff 0%, #fafafa 100%);
+      border: 2px solid var(--border); border-radius: 12px;
+      padding: 0 8px 0 14px; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .landing-search-wrap:focus-within {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 4px rgba(111,45,189,0.1);
+      background: var(--white);
+    }
+    .landing-search-icon {
+      display: flex; align-items: center; color: var(--purple);
+      opacity: 0.8; flex-shrink: 0; padding-right: 2px;
+    }
+    #landing-name-search {
+      flex: 1; min-width: 0; border: none; background: transparent;
+      font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500;
+      color: var(--text); padding: 13px 10px 13px 0; outline: none;
+    }
+    #landing-name-search::placeholder { color: #aaa; font-weight: 400; }
+    .landing-search-btn {
+      flex-shrink: 0; padding: 0 22px; border: none; border-radius: 12px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700;
+      color: #fff; cursor: pointer;
+      background: linear-gradient(135deg, #5a2a94 0%, var(--purple) 100%);
+      box-shadow: 0 4px 16px rgba(111,45,189,0.28);
+      transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
+    }
+    .landing-search-btn:hover:not(:disabled) {
+      transform: translateY(-1px); box-shadow: 0 6px 20px rgba(111,45,189,0.35);
+    }
+    .landing-search-btn:active:not(:disabled) { transform: translateY(0); }
+    .landing-search-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .landing-search-hint {
+      font-size: 11px; color: var(--text-3); line-height: 1.45; margin-bottom: 4px;
+    }
+    .card-meta-visit {
+      font-size: 11px; font-weight: 700; color: var(--purple-d);
+      background: var(--purple-l); border-radius: 5px; padding: 2px 8px;
+      letter-spacing: 0.02em;
+    }
+
     /* ══════════════════════════════
        PATIENTS PAGE — SIDEBAR LAYOUT
     ══════════════════════════════ */
@@ -865,6 +921,10 @@
       .quick-date-btn { font-size: 10px; padding: 7px 4px; }
       #date-picker { font-size: 14px; padding: 11px 12px 11px 40px; }
       .proceed-btn { font-size: 14px; padding: 13px; }
+      .landing-divider { margin: 16px 0 14px; font-size: 10px; }
+      .landing-search-row { flex-direction: column; }
+      .landing-search-btn { width: 100%; padding: 12px; }
+      #landing-name-search { font-size: 14px; }
 
       /* Sidebar — icon only */
       .sidebar-section-label,
@@ -1200,6 +1260,21 @@
           <button class="quick-date-btn" id="qd-yesterday" onclick="setQuickDate(-1)">Yesterday</button>
           <button class="quick-date-btn" id="qd-2days" onclick="setQuickDate(-2)">2 Days Ago</button>
         </div>
+        <div class="landing-divider"><span>or</span></div>
+        <div class="landing-label">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Find by name
+        </div>
+        <div class="landing-search-row">
+          <div class="landing-search-wrap">
+            <span class="landing-search-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+            </span>
+            <input type="search" id="landing-name-search" placeholder="Search patient name (all visit dates)…" enterkeyhint="search" autocomplete="off" onkeydown="if(event.key==='Enter'){ event.preventDefault(); proceedNameSearch(); }">
+          </div>
+          <button type="button" class="landing-search-btn" id="landing-search-btn" onclick="proceedNameSearch()">Search</button>
+        </div>
+        <p class="landing-search-hint">Matches names across every date in the registry. Each result shows the visit date.</p>
         <button class="proceed-btn" id="proceed-btn" onclick="proceedToPatients()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           View Patients
@@ -1461,6 +1536,8 @@
   let _selectedDate     = '';
   let _pendingSaveData  = null;
   let _autoRefreshTimer = null;
+  let _worklistMode     = 'date';
+  let _nameSearchQuery  = '';
 
   // ── INIT ──
   (function init() {
@@ -1516,9 +1593,46 @@
     return date.toLocaleDateString('en-PH', { month:'short', day:'numeric', year:'numeric' });
   }
 
+  /** Sheet / API date string e.g. M/D/YYYY → short display label */
+  function formatVisitDateLabel(dateStr) {
+    if (!dateStr) return '';
+    const m = String(dateStr).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) {
+      const d = new Date(parseInt(m[3], 10), parseInt(m[1], 10) - 1, parseInt(m[2], 10));
+      if (!isNaN(d.getTime())) {
+        return d.toLocaleDateString('en-PH', { month:'short', day:'numeric', year:'numeric' });
+      }
+    }
+    return String(dateStr);
+  }
+
+  async function fetchAllPatientsBySearch(query) {
+    const q = (query || '').trim().toLowerCase();
+    if (!q) return { success: false, message: 'Enter a name to search.', records: [] };
+    let all = [];
+    let page = 1;
+    let pages = 1;
+    for (;;) {
+      const url = APPS_SCRIPT_URL + '?action=getpatients&search=' + encodeURIComponent(q) +
+        '&page=' + page + '&_=' + Date.now();
+      const res = await fetch(url);
+      const json = await res.json();
+      if (!json || !json.success) {
+        return { success: false, message: (json && json.message) || 'Request failed', records: [] };
+      }
+      all = all.concat(json.records || []);
+      pages = Math.max(1, parseInt(json.pages, 10) || 1);
+      if (page >= pages) break;
+      page++;
+    }
+    return { success: true, records: all };
+  }
+
   // ── PROCEED → FETCH PATIENTS ──
   async function proceedToPatients() {
     if (!_selectedDate) return;
+    _worklistMode = 'date';
+    _nameSearchQuery = '';
     const [yy,mm,dd] = _selectedDate.split('-');
     const dateFormatted = mm + '/' + dd + '/' + yy;
     const label = formatDateLabel(_selectedDate);
@@ -1553,7 +1667,7 @@
       if (json.success) {
         _allPatients = json.records || [];
         _currentFilter = 'ALL';
-        _currentSearch = '';
+        document.getElementById('patient-search').value = '';
         renderSidebar(label, _allPatients.length);
         filterPatients();
         clearInterval(labelTimer);
@@ -1581,6 +1695,78 @@
     }
   }
 
+  async function proceedNameSearch() {
+    const input = document.getElementById('landing-name-search');
+    const btn = document.getElementById('landing-search-btn');
+    const raw = (input && input.value || '').trim();
+    if (raw.length < 2) {
+      showToast('Type at least 2 letters to search.', 'err');
+      return;
+    }
+
+    const splash = document.getElementById('splash-screen');
+    const splashLabelEl = document.getElementById('splash-label');
+    const shortLabel = raw.length > 40 ? raw.slice(0, 38) + '…' : raw;
+    const labels = [
+      'Searching all dates for "' + shortLabel + '"…',
+      'Loading matching visits…',
+      'Preparing results…',
+      'Almost ready…',
+    ];
+    let li = 0;
+    splashLabelEl.textContent = labels[0];
+    let labelTimer = setInterval(() => {
+      li = (li + 1) % labels.length;
+      splashLabelEl.textContent = labels[li];
+    }, 560);
+    splash.classList.add('show');
+    document.querySelectorAll('.tube-liquid').forEach(el => {
+      el.classList.remove('animate');
+      void el.offsetWidth;
+      el.classList.add('animate');
+    });
+    if (btn) btn.disabled = true;
+
+    try {
+      const json = await fetchAllPatientsBySearch(raw);
+      if (json.success) {
+        _worklistMode = 'nameSearch';
+        _nameSearchQuery = raw;
+        _allPatients = json.records || [];
+        _currentFilter = 'ALL';
+        document.getElementById('patient-search').value = raw;
+        const titleShort = raw.length > 24 ? raw.slice(0, 22) + '…' : raw;
+        renderSidebar('All dates · ' + titleShort, _allPatients.length);
+        filterPatients();
+        clearInterval(labelTimer);
+        labelTimer = null;
+        splashLabelEl.textContent = 'Search complete ✓';
+        document.getElementById('page-landing').classList.remove('active');
+        const pp = document.getElementById('page-patients');
+        pp.classList.add('active');
+        requestAnimationFrame(() => pp.classList.add('fade-in'));
+        startAutoRefresh();
+        if (_allPatients.length === 0) {
+          showToast('No visits found for that name.', 'err');
+        }
+      } else {
+        clearInterval(labelTimer);
+        labelTimer = null;
+        splashLabelEl.textContent = 'Search failed';
+        showToast('Error: ' + (json.message || 'Unknown error'), 'err');
+      }
+    } catch (err) {
+      clearInterval(labelTimer);
+      labelTimer = null;
+      splashLabelEl.textContent = 'Network error';
+      showToast('Network error: ' + err.message, 'err');
+    } finally {
+      if (btn) btn.disabled = false;
+      splash.classList.add('fade-out');
+      setTimeout(() => { splash.classList.remove('show','fade-out'); }, 520);
+    }
+  }
+
   async function fetchPatientsByDate(isoDate) {
     const url = APPS_SCRIPT_URL + '?action=getpatients&dateFrom=' +
       encodeURIComponent(isoDate) + '&dateTo=' + encodeURIComponent(isoDate) +
@@ -1603,15 +1789,23 @@
 
   async function refreshPatientsSilently() {
     const isPatientsPage = document.getElementById('page-patients').classList.contains('active');
-    if (!isPatientsPage || !_selectedDate) return;
+    if (!isPatientsPage) return;
     try {
       const prevCount = _allPatients.length;
-      const json = await fetchPatientsByDate(_selectedDate);
+      let json;
+      if (_worklistMode === 'nameSearch') {
+        if (!_nameSearchQuery) return;
+        json = await fetchAllPatientsBySearch(_nameSearchQuery);
+      } else {
+        if (!_selectedDate) return;
+        json = await fetchPatientsByDate(_selectedDate);
+      }
       if (!json || !json.success) return;
       _allPatients = json.records || [];
       filterPatients();
       if (_allPatients.length > prevCount) {
-        showToast('Worklist updated: ' + (_allPatients.length - prevCount) + ' new patient(s).', 'ok');
+        showToast('Worklist updated: ' + (_allPatients.length - prevCount) +
+          (_worklistMode === 'nameSearch' ? ' new match(es).' : ' new patient(s).'), 'ok');
       }
     } catch (_) {
       // Silent refresh should never interrupt user flow.
@@ -1629,6 +1823,10 @@
     document.getElementById('page-landing').classList.add('active');
     stopAutoRefresh();
     _allPatients = [];
+    _worklistMode = 'date';
+    _nameSearchQuery = '';
+    const lns = document.getElementById('landing-name-search');
+    if (lns) lns.value = '';
   }
 
   // ── FILTERS ──
@@ -1740,8 +1938,18 @@
     const birthdayMeta = birthdayRaw
       ? '<span class="bday-copy" onclick="copyBirthdate(event, &quot;' + birthdaySafe + '&quot;)" title="Click to copy">Birthdate: ' + birthdayDisplay + '</span>'
       : '';
-    const metaItems = [p.ageSex ? escH(p.ageSex) : null, birthdayMeta || null, p.referred ? escH(p.referred) : null].filter(Boolean);
+    const metaBits = [];
+    if (_worklistMode === 'nameSearch' && p.date) {
+      metaBits.push('<span class="card-meta-visit" title="Visit date">' + escH(formatVisitDateLabel(p.date)) + '</span>');
+    }
+    if (p.ageSex) metaBits.push('<span>' + escH(p.ageSex) + '</span>');
+    if (birthdayMeta) metaBits.push(birthdayMeta);
+    if (p.referred) metaBits.push('<span>' + escH(p.referred) + '</span>');
     const tsLabel = p.ts ? `<span class="card-meta-ts">${escH(p.ts)}</span>` : '';
+    const metaJoin = metaBits.length
+      ? metaBits.join('<span class="card-meta-sep">·</span>') +
+        (tsLabel ? '<span class="card-meta-sep">·</span>' + tsLabel : '')
+      : tsLabel;
 
     return `<div class="patient-card" style="animation-delay:${idx*0.03}s">
       <div class="card-top">
@@ -1751,10 +1959,10 @@
         </div>
         <div class="card-info">
           <div class="card-name">${escH(p.name||'—')}</div>
-          <div class="card-meta">${metaItems.map(m=>`<span>${m}</span>`).join('<span class="card-meta-sep">·</span>')}${tsLabel}</div>
+          <div class="card-meta">${metaJoin}</div>
         </div>
         <div class="card-edit">
-          <button class="card-edit-btn" onclick="openDetail(${p.num})" title="Edit patient">
+          <button class="card-edit-btn" onclick="openDetailFromFiltered(${idx})" title="Edit patient">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
         </div>
@@ -1768,9 +1976,13 @@
   }
 
   // ── OPEN DETAIL (edit modal) ──
-  function openDetail(num) {
-    const p = _allPatients.find(x => x.num === num);
+  function openDetailFromFiltered(idx) {
+    const p = _filtered[idx];
     if (!p) return;
+    openDetailForPatient(p);
+  }
+
+  function openDetailForPatient(p) {
     _activePatient = p;
 
     const padded = p.numPadded || String(p.num).padStart(4,'0');
@@ -2037,7 +2249,9 @@
       const result = await res.json();
 
       // Update local cache
-      const idx = _allPatients.findIndex(x => x.num === p.num);
+      let idx = _allPatients.findIndex(x =>
+        x.num === p.num && String(x.date || '') === String(p.date || ''));
+      if (idx < 0) idx = _allPatients.findIndex(x => x.num === p.num);
       if (idx >= 0) {
         _allPatients[idx] = {
           ..._allPatients[idx],
