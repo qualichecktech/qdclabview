@@ -263,7 +263,9 @@
        LANDING PAGE
     ══════════════════════════════ */
     #page-landing {
-      flex: 1; overflow: hidden; align-items: center; justify-content: center; padding: 20px;
+      flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+      align-items: center; justify-content: center; padding: 20px;
+      touch-action: pan-y; overscroll-behavior: contain;
     }
     #page-landing.active { display: flex; }
     .landing-card {
@@ -415,6 +417,7 @@
       border-radius: 10px; padding: 8px 12px;
       display: flex; align-items: center; gap: 8px;
       font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.9);
+      width: 100%;
       margin-bottom: 12px; cursor: pointer;
       transition: background 0.15s;
     }
@@ -487,8 +490,9 @@
     .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
     .sidebar-back-btn {
-      margin: clamp(8px, 1.5vh, 14px) clamp(8px, 1.5vw, 14px) 0;
-      padding: 9px 14px; background: rgba(255,255,255,0.06);
+      width: 100%;
+      margin: 0 0 12px 0;
+      padding: 8px 12px; background: rgba(255,255,255,0.06);
       border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
       color: rgba(255,255,255,0.6); font-family: 'DM Sans', sans-serif;
       font-size: 12px; font-weight: 600; cursor: pointer;
@@ -883,6 +887,17 @@
     }
     .card-edit-btn { min-width: 44px; }
 
+    /* iOS Safari: prevent input auto-zoom on small screens */
+    @media (max-width: 767px) {
+      #date-picker,
+      #landing-name-search,
+      #patient-search,
+      .info-field input,
+      .info-field select {
+        font-size: 16px;
+      }
+    }
+
     /* ── Header fluid ── */
     .header {
       height: var(--header-h);
@@ -919,12 +934,12 @@
       .landing-footer { padding: 8px 14px 12px; font-size: 10px; }
       .quick-dates { gap: 6px; }
       .quick-date-btn { font-size: 10px; padding: 7px 4px; }
-      #date-picker { font-size: 14px; padding: 11px 12px 11px 40px; }
+      #date-picker { font-size: 16px; padding: 11px 12px 11px 40px; }
       .proceed-btn { font-size: 14px; padding: 13px; }
       .landing-divider { margin: 16px 0 14px; font-size: 10px; }
       .landing-search-row { flex-direction: column; }
       .landing-search-btn { width: 100%; padding: 12px; }
-      #landing-name-search { font-size: 14px; }
+      #landing-name-search { font-size: 16px; }
 
       /* Sidebar — icon only */
       .sidebar-section-label,
@@ -935,7 +950,7 @@
       .sidebar-filter-badge { margin-left: 0; font-size: 9px; min-width: 18px; padding: 1px 4px; position: absolute; top: 4px; right: 4px; }
       .sidebar-filter { position: relative; }
       .sidebar-date-badge { justify-content: center; padding: 10px; margin-bottom: 8px; }
-      .sidebar-back-btn { justify-content: center; padding: 10px; margin: 10px 8px 0; }
+      .sidebar-back-btn { justify-content: center; padding: 10px; margin: 0 0 8px 0; }
       .sidebar-header { padding: 14px 8px 10px; }
 
       /* Patient list */
@@ -999,7 +1014,7 @@
       .sidebar-filter { padding: 11px 0; justify-content: center; border-left-width: 2px; }
       .sidebar-filter-badge { margin-left: 0; font-size: 9px; }
       .sidebar-date-badge { justify-content: center; padding: 10px; }
-      .sidebar-back-btn { justify-content: center; padding: 10px; }
+      .sidebar-back-btn { justify-content: center; padding: 10px; margin: 0 0 10px 0; width: 100%; }
 
       /* Patient list */
       .patients-topbar { padding: 10px 14px; gap: 8px; }
@@ -1292,14 +1307,12 @@
 
     <!-- LEFT NAVIGATION SIDEBAR -->
     <nav class="patients-sidebar">
-      <div style="padding: 12px 14px 0;">
+      <div class="sidebar-header">
         <button class="sidebar-back-btn" onclick="goBack()">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
           <span>Back</span>
         </button>
-      </div>
 
-      <div class="sidebar-header">
         <div class="sidebar-date-badge" onclick="goBack()">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span id="sidebar-date-label">—</span>
